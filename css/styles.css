@@ -1664,7 +1664,7 @@ main .wb-kopf h3, main .vp-item h3 { margin-top: 0; }
   .btn, .bigbtn, .job-item, .tree-ober, .tree-unter, .name-row, .wb-sec, .wb-sub,
   .vp-item, .wb-item, .wb-kopf, .wb-fs, .diary-arch-item, .diary-row, .backup-banner, .vp-status,
   .sperre-hinweis, .stamm-karte, .modal, .cam-btn, .gal-btn, .skip-btn, .del-btn, .pv-knopf,
-  .vp-seg, .count-badge, .grp-stat {
+  .vp-seg, .count-badge {
     outline: 1px solid ButtonText; outline-offset: -1px;
   }
   .vp-seg .vp-opt.active, .diary-einsatz .de-tab.active, .job-item.active, .diary-arch-item.active,
@@ -1721,10 +1721,24 @@ main .wb-kopf h3, main .vp-item h3 { margin-top: 0; }
 .alldone > .grp-folder, .wb-sec.done > .grp-folder { color: var(--accent-text); }
 .skipped > .grp-folder { color: var(--text-faint); }
 
-/* Namen: nur an Wortgrenzen bzw. nach Bindestrichen umbrechen, nicht mitten im Wort */
+/* Namen: an Wortgrenzen umbrechen; zu lange Wörter mit Silbentrennung (ab v85.20, lang="de"),
+   erst als letzte Notlösung mitten im Wort. */
 .tree-ober .grp-name, .tree-unter .grp-name, .wb-sec-name, .wb-sub-name {
-  word-break: normal; overflow-wrap: break-word; hyphens: manual; line-height: 1.3;
+  word-break: normal; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; line-height: 1.3;
 }
+.name-label { word-break: normal; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+
+/* Ordnerköpfe (ab v85.20): Name und Stand untereinander – der Name hat die volle Breite, der Stand
+   steht als schlichter Text darunter (vorher eine Pille rechts, die dem Namen den Platz nahm). */
+.kopf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.kopf-text > * { flex: none; max-width: 100%; }
+.kopf-text > .grp-stat, .wb-sec.done .kopf-text > .wb-sec-stat {
+  background: none; padding: 0; border-radius: 0; line-height: 1.35;
+  font-size: var(--fs-meta); font-weight: 400; color: var(--text-muted);
+}
+.kopf-text > .grp-stat.done, .wb-sec.done .kopf-text > .wb-sec-stat { color: var(--accent-text); font-weight: 500; }
+.kopf-text > .grp-stat.skip { color: var(--text-faint); }
+.kopf-text > .grp-stat:empty { display: none; }
 
 /* --- Geöffneter Oberordner: Karte mit kräftigerem Rahmen --- */
 .tree-ober.open, .wb-sec.open:not(.missing) {
@@ -1759,8 +1773,7 @@ main .wb-kopf h3, main .vp-item h3 { margin-top: 0; }
 /* Grüne Akzente in geöffneten Köpfen: Pfeil, Ordnersymbol, Zähler-Pill */
 :is(.tree-ober, .tree-unter, .wb-sec, .wb-sub).open:not(.skipped):not(.missing) > .chev,
 :is(.tree-ober, .wb-sec).open:not(.skipped):not(.missing) > .grp-folder { color: var(--accent-text); }
-:is(.tree-ober, .wb-sec).open:not(.skipped) .grp-stat:not(.skip) { background: var(--lvl1-pill); color: var(--accent-text); }
-:is(.tree-unter, .wb-sub).open:not(.skipped) .grp-stat:not(.skip) { background: var(--accent-soft-bg); color: var(--accent-text); }
+/* Stand steht ab v85.20 als Text unter dem Namen – geöffnet keine eigene Färbung mehr (Grün = erledigt). */
 /* Inhalt des Unterordners: feine Linie, wenig Einzug (Platz für die Positionen am Handy) */
 .tree-unter.open + .tree-body, .wb-sub.open + .wb-sub-body {
   background: none; border: none; border-left: 1px solid var(--lvl2-line); border-radius: 0;
@@ -1788,10 +1801,9 @@ main .wb-kopf h3, main .vp-item h3 { margin-top: 0; }
 :is(.tree-ober, .tree-unter, .wb-sec, .wb-sub) > :is(.chev, .grp-folder, .grp-check) {
   min-height: var(--band); display: inline-flex; align-items: center;
 }
-:is(.tree-ober, .tree-unter, .wb-sec, .wb-sub) > :is(.grp-name, .wb-sec-name, .wb-sub-name, .wb-sec-nr) {
+:is(.tree-ober, .tree-unter, .wb-sec, .wb-sub) > :is(.kopf-text, .grp-name, .wb-sec-name, .wb-sub-name, .wb-sec-nr) {
   padding-top: calc((var(--band) - var(--zeile)) / 2);
 }
-:is(.tree-ober, .tree-unter, .wb-sec, .wb-sub) > .grp-stat { margin-top: calc((var(--band) - 1.375rem) / 2); }
 .tree-ober > .skip-btn, :is(.tree-ober, .tree-unter) > .del-btn { margin-top: calc((var(--band) - 2.25rem) / 2); }
 .tree-unter > .skip-btn { margin-top: calc((var(--band) - 2rem) / 2); }
 /* Abschnittsnummer im Wochenbericht als eigene Spalte */
