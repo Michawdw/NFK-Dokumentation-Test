@@ -26,6 +26,18 @@ const Handover = (() => {
     return String(v);
   }
 
+  // Einzelmarken ohne die Positionen, die schon eine Ordner-Marke abdeckt (v85.15). Die
+  // Übersicht der Übergabe nennt JEDE Position eines „nicht benötigten" Ordners einzeln –
+  // eingelesen stand der Ordner dann doppelt drin, und „wieder benötigt" am Ordner
+  // wirkte nicht (die Einzelmarken hielten ihn fest).
+  function ohneOrdnerDoppel(nodes, obers, unters) {
+    const ordner = { skipped: { obers, unters, nodes: [] } };
+    return nodes.filter((k) => {
+      const [ober, unter] = String(k).split(Structure.SEP);
+      return !Structure.isSkipped({ ober, unter, key: k }, ordner);
+    });
+  }
+
   function mergedOf(job) {
     const map = new Map();
     for (const n of (job.structure || [])) map.set(n.key, n);
@@ -351,14 +363,12 @@ const Handover = (() => {
       }
       const alt = job.skipped || {};
       const vereinen = (a, b) => Array.from(new Set([].concat(a || [], b || [])));
-      job.skipped = {
-        // Ordner-Marken greifen nur bei identischen Ordnernamen; die Einzelmarken oben
-        // decken denselben Stand ohnehin ab, sie sind hier also reine Zugabe.
-        obers: vereinen(alt.obers, parseJsonArray(kv.skippedobers)),
-        unters: vereinen(alt.unters, parseJsonArray(kv.skippedunters)
-          .map((p) => Array.isArray(p) ? Structure.unterKey(p[0], p[1]) : String(p))),
-        nodes: vereinen(alt.nodes, skipNodes),
-      };
+      // Ordner-Marken greifen nur bei identischen Ordnernamen; sonst tragen die Einzelmarken
+      // den Stand (mapKey übersetzt sie auf die eigenen Positionen).
+      const obers = vereinen(alt.obers, parseJsonArray(kv.skippedobers));
+      const unters = vereinen(alt.unters, parseJsonArray(kv.skippedunters)
+        .map((p) => Array.isArray(p) ? Structure.unterKey(p[0], p[1]) : String(p)));
+      job.skipped = { obers, unters, nodes: ohneOrdnerDoppel(vereinen(alt.nodes, skipNodes), obers, unters) };
       // Auch auf diesem Weg: Wer die ZIP des Vorteams über „Beiträge zusammenführen"
       // einliest, statt über „Übergabe import", landet bei gleicher Vorlage hier – und
       // wäre sonst als Einziger ohne Vorprüfung und damit gesperrt.
@@ -483,11 +493,9 @@ const Handover = (() => {
       .map((p) => Array.isArray(p) ? Structure.unterKey(p[0], p[1]) : String(p));
     const altSkip = (o.soft && job.skipped) ? job.skipped : {};
     const vereinen = (a, b) => Array.from(new Set([].concat(a || [], b || [])));
-    job.skipped = {
-      obers: vereinen(altSkip.obers, obersAusKv),
-      unters: vereinen(altSkip.unters, untersAusKv),
-      nodes: vereinen(altSkip.nodes, skippedNodes),
-    };
+    const obers = vereinen(altSkip.obers, obersAusKv);
+    const unters = vereinen(altSkip.unters, untersAusKv);
+    job.skipped = { obers, unters, nodes: ohneOrdnerDoppel(vereinen(altSkip.nodes, skippedNodes), obers, unters) };
 
     uebernehmeVorpruefung(kv, job);
     markiereUebernahme(kv, job, neu);

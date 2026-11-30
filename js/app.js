@@ -1160,12 +1160,60 @@ const App = (() => {
   async function toggleSkip(level, key) {
     const job = App.getCurrentJob();
     if (!job.skipped) job.skipped = { obers: [], unters: [], nodes: [] };
-    if (!job.skipped[level]) job.skipped[level] = [];
-    const arr = job.skipped[level];
-    const i = arr.indexOf(key);
-    if (i >= 0) arr.splice(i, 1); else arr.push(key);
+    const s = job.skipped;
+    for (const l of ['obers', 'unters', 'nodes']) if (!s[l]) s[l] = [];
+    const SEP = Structure.SEP;
+    const teil = (k, i) => String(k).split(SEP)[i];
+    if (level === 'nodes') {
+      const n = (await Structure.getMerged()).find((x) => x.key === key);
+      const durchOrdner = n && ((n.unter && s.unters.includes(Structure.unterKey(n.ober, n.unter)))
+        || s.obers.includes(n.ober));
+      if (durchOrdner) await nurDieseWiederBenoetigt(s, n);
+      else {
+        const i = s.nodes.indexOf(key);
+        if (i >= 0) s.nodes.splice(i, 1); else s.nodes.push(key);
+      }
+    } else {
+      const i = s[level].indexOf(key);
+      if (i >= 0) {
+        s[level].splice(i, 1);
+        // „wieder benötigt" gilt für den ganzen Ordner (v85.15): auch Einzel- und
+        // Unterordner-Marken darin weg – sonst hielten sie ihn fest (eingelesene ZIPs
+        // brachten jede Position eines Ordners zusätzlich einzeln mit).
+        if (level === 'obers') {
+          s.unters = s.unters.filter((u) => teil(u, 0) !== key);
+          s.nodes = s.nodes.filter((k) => teil(k, 0) !== key);
+        } else {
+          s.nodes = s.nodes.filter((k) => Structure.unterKey(teil(k, 0), teil(k, 1)) !== key);
+        }
+      } else s[level].push(key);
+    }
     await App.saveCurrentJob();
     await renderTree();
+  }
+
+  // Eine Position in einem „nicht benötigten" Ordner wieder benötigen (v85.15): Die
+  // Ordner-Marken, die sie abdecken, fallen weg; alles andere im Ordner bleibt einzeln
+  // „nicht benötigt" – andere Unterordner als Unterordner-Marke, der Rest als Einzelmarke.
+  async function nurDieseWiederBenoetigt(s, n) {
+    const alle = await Structure.getMerged();
+    const merke = (arr, k) => { if (!arr.includes(k)) arr.push(k); };
+    const uKey = n.unter ? Structure.unterKey(n.ober, n.unter) : null;
+    if (s.obers.includes(n.ober)) {
+      s.obers = s.obers.filter((o) => o !== n.ober);
+      for (const x of alle) {
+        if (x.ober !== n.ober || x.key === n.key) continue;
+        if (x.unter && x.unter !== n.unter) merke(s.unters, Structure.unterKey(x.ober, x.unter));
+        else merke(s.nodes, x.key);
+      }
+    }
+    if (uKey && s.unters.includes(uKey)) {
+      s.unters = s.unters.filter((u) => u !== uKey);
+      for (const x of alle) {
+        if (x.ober === n.ober && x.unter === n.unter && x.key !== n.key) merke(s.nodes, x.key);
+      }
+    }
+    s.nodes = s.nodes.filter((k) => k !== n.key);
   }
 
   // ------------------------------------------- Eigene Namen/Bereiche kennzeichnen
@@ -1567,7 +1615,7 @@ const App = (() => {
     row.className = 'name-row' + (n.done ? ' done' : '') + (n.skipped ? ' skipped' : '')
       + (origin ? ' origin-' + origin.cls : '');
     row.dataset.key = n.key;
-    const nodeSkip = (skipSet('nodes')).includes(n.key);
+    const nodeSkip = !!n.skipped;    // auch über den Ordner: Knopf holt dann nur diese Position zurück (v85.15)
     let statusLine;
     if (n.skipped) {
       // Abzeichen auch hier anhängen – sonst verschwindet die Herkunft, sobald eine
@@ -2648,7 +2696,7 @@ const App = (() => {
   // Zeigt unten auf der Startseite die installierte App-Version an. Autoritativ ist
   // die Cache-Version des laufenden Service Workers (per Nachricht abgefragt); solange
   // die noch nicht geantwortet hat, dient APP_VERSION als Sofort-Anzeige/Fallback.
-  const APP_VERSION = 'v85.14'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
+  const APP_VERSION = 'v85.15'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
   function renderAppVersion(v) {
     const el = $('#appVersion');
     if (!el) return;
