@@ -2696,7 +2696,7 @@ const App = (() => {
   // Zeigt unten auf der Startseite die installierte App-Version an. Autoritativ ist
   // die Cache-Version des laufenden Service Workers (per Nachricht abgefragt); solange
   // die noch nicht geantwortet hat, dient APP_VERSION als Sofort-Anzeige/Fallback.
-  const APP_VERSION = 'v85.15'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
+  const APP_VERSION = 'v85.16'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
   function renderAppVersion(v) {
     const el = $('#appVersion');
     if (!el) return;
@@ -2825,6 +2825,35 @@ const App = (() => {
         .then(pruefeUpdatesBeimZurueckholen)
         .catch((e) => console.warn('SW-Registrierung fehlgeschlagen', e));
     }
+    await geteilteDateiEinlesen();
+  }
+
+  // „Teilen an NFK Doku" (Android, ab v85.16): Der Service Worker hat die geteilte ZIP/Excel
+  // im Cache „nfk-geteilt" abgelegt und die App mit ?geteilt=1 geöffnet. Sie läuft durch
+  // denselben Import wie der Datei-Knopf (importAnyFile) – mit allen Rückfragen.
+  async function geteilteDateiEinlesen() {
+    const p = new URLSearchParams(location.search);
+    const art = p.get('geteilt');
+    if (!art) return;
+    history.replaceState(null, '', location.pathname);   // Neu laden importiert nicht noch einmal
+    if (art !== '1') {
+      toast(art === 'leer' ? 'Es wurde keine Datei mitgeteilt.' : 'Die geteilte Datei konnte nicht angenommen werden.');
+      return;
+    }
+    let datei = null;
+    try {
+      const cache = await caches.open('nfk-geteilt');
+      const res = await cache.match('./geteilt');
+      if (res) {
+        const name = decodeURIComponent(res.headers.get('X-Dateiname') || 'geteilt.zip');
+        datei = new File([await res.blob()], name, { type: res.headers.get('Content-Type') || '' });
+      }
+      await cache.delete('./geteilt');
+    } catch (e) {
+      console.warn('Geteilte Datei nicht lesbar:', e);
+    }
+    if (!datei) { toast('Die geteilte Datei ist nicht mehr da – bitte noch einmal teilen.'); return; }
+    await importAnyFile({ target: { files: [datei], value: '' } });
   }
 
   // ----------------------------------------------------------- Übergabe (xlsx)

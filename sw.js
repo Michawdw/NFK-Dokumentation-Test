@@ -1,6 +1,6 @@
 /* Service Worker – Precache der App-Shell für vollständigen Offline-Betrieb.
    Cache-Version bei jeder Änderung der Asset-Liste erhöhen. */
-const CACHE = 'nfk-doku-v85.15';
+const CACHE = 'nfk-doku-v85.16';
 
 const ASSETS = [
   './',
@@ -63,6 +63,29 @@ self.addEventListener('install', (event) => {
   );
 });
 
+const GETEILT = 'nfk-geteilt';
+
+async function geteiltAnnehmen(req) {
+  const ziel = new URL('./index.html', self.registration.scope);
+  try {
+    const daten = await req.formData();
+    const datei = daten.getAll('datei').find((d) => d && typeof d === 'object' && d.size > 0);
+    if (datei) {
+      const cache = await caches.open(GETEILT);
+      await cache.put('./geteilt', new Response(datei, { headers: {
+        'Content-Type': datei.type || 'application/octet-stream',
+        'X-Dateiname': encodeURIComponent(datei.name || 'geteilt.zip'),
+      } }));
+      ziel.searchParams.set('geteilt', '1');
+    } else {
+      ziel.searchParams.set('geteilt', 'leer');
+    }
+  } catch (e) {
+    ziel.searchParams.set('geteilt', 'fehler');
+  }
+  return Response.redirect(ziel.href, 303);
+}
+
 // Version auf Anfrage der Seite zurückmelden (für die Versionsanzeige auf der Startseite).
 self.addEventListener('message', (event) => {
   if (event.data === 'GET_VERSION' && event.source) {
@@ -73,13 +96,22 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && k !== GETEILT).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
 
+// „Teilen an NFK Doku" (Android, ab v85.16): Android schickt die geteilte Datei per POST an
+// ./teilen-empfang (share_target im Manifest). Der Server (GitHub Pages) kann damit nichts
+// anfangen – deshalb nimmt der Service Worker sie an, legt sie im eigenen Cache GETEILT ab
+// (bleibt beim Versionswechsel erhalten, große ZIPs liegen dort auf dem Datenträger statt im
+// Arbeitsspeicher) und öffnet die App mit ?geteilt=1. Die App liest sie dann ein und löscht sie.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/teilen-empfang')) {
+    event.respondWith(geteiltAnnehmen(req));
+    return;
+  }
   if (req.method !== 'GET') return;
 
   // Seitenaufrufe (Navigation) IMMER zuverlässig bedienen: zuerst index.html aus
