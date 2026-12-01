@@ -754,7 +754,7 @@ const App = (() => {
           sub: 'Stammdaten ausfüllen, danach die Vorprüfung' },
         { key: 'uebernahme', icon: 'download', titel: 'Baustelle übernehmen',
           sub: 'Übergabe-Datei (.xlsx) oder Bilddoku-ZIP einlesen – Stammdaten kommen mit. '
-            + 'Tipp: in der Auswahl auf „Eigene Dateien“ tippen, die neueste Datei steht oben',
+            + 'Tipp: in der Auswahl über die Lupe nach der Filialnummer suchen',
           sofort: () => $('#startImport').click() },
       ]);
     // Die Übernahme läuft über die Dateiauswahl (importAnyFile); ein Abbruch legt bewusst
@@ -2686,7 +2686,7 @@ const App = (() => {
     ['#mergeImport', '#startImport'].forEach((sel) => {
       const input = $(sel);
       input.closest('label').addEventListener('click', (e) => {
-        if (e.target === input || dateiTippAus()) return;   // input.click() aus dem Tipp selbst
+        if (e.target === input) return;   // input.click() aus dem Tipp selbst
         e.preventDefault();
         dateiauswahlMitTipp(input);
       });
@@ -2712,7 +2712,7 @@ const App = (() => {
   // Zeigt unten auf der Startseite die installierte App-Version an. Autoritativ ist
   // die Cache-Version des laufenden Service Workers (per Nachricht abgefragt); solange
   // die noch nicht geantwortet hat, dient APP_VERSION als Sofort-Anzeige/Fallback.
-  const APP_VERSION = 'v85.20'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
+  const APP_VERSION = 'v85.21'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
   function renderAppVersion(v) {
     const el = $('#appVersion');
     if (!el) return;
@@ -3002,28 +3002,29 @@ const App = (() => {
   }
 
   // Kurzer Hinweis, bevor sich die Dateiauswahl öffnet (v85.17): Wo die gesuchte ZIP liegt,
-  // wissen viele nicht – WhatsApp legt sie in tief verschachtelten Ordnern ab. Mit Haken
-  // „nicht mehr anzeigen" öffnet der Knopf künftig direkt die Auswahl (gilt je Handy).
-  const DATEI_TIPP = 'dateiTippAus';
-  function dateiTippAus() {
-    try { return localStorage.getItem(DATEI_TIPP) === '1'; } catch (e) { return false; }
+  // wissen viele nicht – WhatsApp legt sie in tief verschachtelten Ordnern ab. Seit v85.21
+  // kommt der Tipp immer (Wunsch: dauerhaft sichtbar) und nennt die Suche nach der
+  // Filialnummer – die ZIP heißt „Bilddoku_LI<Filialnummer>_…" (export-zip.js buildZipName).
+  try { localStorage.removeItem('dateiTippAus'); } catch (e) { /* egal */ }   // alter Haken bis v85.20
+  function suchTipp(wo) {
+    return `<p class="tipp-suche"><b>Suchen:</b> ${wo} und die Filialnummer eingeben, z. B. <b>7265</b> –
+      die ZIP heißt „Bilddoku_LI7265_…“. Die neueste steht oben, das Datum steht im Namen.</p>`;
   }
   function dateiauswahlMitTipp(input) {
-    if (dateiTippAus()) { input.click(); return; }
     toastWeg();
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
     $('#modalTitle').textContent = 'Datei auswählen';
     $('#modalBody').innerHTML = iphone
       ? `<p>So findest du die Datei schnell:</p>
-         <p>In der Dateiauswahl unten auf <b>„Zuletzt“</b> tippen – die neueste Datei steht ganz oben.</p>`
+         <p>In der Dateiauswahl unten auf <b>„Zuletzt“</b> tippen – die neueste Datei steht ganz oben.</p>
+         ${suchTipp('oben ins Suchfeld tippen')}`
       : `<p>So findest du die Datei schnell – auch Dateien aus WhatsApp:</p>
          <p>In der Dateiauswahl auf <b>„Eigene Dateien“</b> tippen (falls nicht sichtbar: oben links über
          <b>☰</b>). Die neueste Datei steht ganz oben.</p>
+         ${suchTipp('oben auf die Lupe 🔍 tippen')}
          <p class="hint">Noch schneller: in WhatsApp die ZIP lange drücken → <b>⋮</b> oben rechts → „Teilen“ →
          „NFK Doku“. Die App liest sie dann direkt ein. Taucht NFK Doku dort nicht auf, die App einmal öffnen
          und am nächsten Tag noch einmal schauen.</p>`;
-    $('#modalBody').insertAdjacentHTML('beforeend',
-      '<label class="tk-wahl"><input type="checkbox" id="dateiTippHaken" /> Nicht mehr anzeigen</label>');
     const cancel = $('#modalCancel'), ok = $('#modalOk'), overlay = $('#modalOverlay');
     cancel.hidden = false;
     cancel.textContent = 'Abbrechen';
@@ -3037,7 +3038,6 @@ const App = (() => {
     // Die Dateiauswahl direkt im Klick öffnen (nicht nach einem await) – Safari öffnet sie
     // sonst nicht, weil der Tipp nicht mehr als Nutzeraktion zählt.
     ok.onclick = () => {
-      if ($('#dateiTippHaken').checked) { try { localStorage.setItem(DATEI_TIPP, '1'); } catch (e) { /* egal */ } }
       fertig();
       input.click();
     };
