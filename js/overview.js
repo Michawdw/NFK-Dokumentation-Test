@@ -36,9 +36,9 @@ const Overview = (() => {
     let html = `<div class="ov-summary">
         <span class="ov-pill open">${offen.length} offen</span>
         <span class="ov-pill done">${erledigt.length} erledigt</span>
-        ${nichtBenoetigt.length ? `<span class="ov-pill skip">${nichtBenoetigt.length} nicht benötigt</span>` : ''}
+        ${nichtBenoetigt.length ? `<span class="ov-pill skip">${nichtBenoetigt.length} nicht vorhanden</span>` : ''}
       </div>`;
-    if (!offen.length) html += `<p class="ov-fertig">${Icon('check')} Alle benötigten Bilder sind erledigt.</p>`;
+    if (!offen.length) html += `<p class="ov-fertig">${Icon('check')} Alle Bilder sind erledigt.</p>`;
 
     for (const [ober, unterMap] of grp) {
       html += `<div class="ov-ober">${esc(ober)}</div>`;
@@ -47,7 +47,7 @@ const Overview = (() => {
         for (const n of list) {
           const cls = n.skipped ? 'ov-item skip' : (n.done ? 'ov-item done' : 'ov-item open');
           const mark = Icon(n.skipped ? 'minus' : (n.done ? 'check' : 'circle'));
-          const cnt = n.skipped ? 'nicht benötigt' : `${n.ist}/${n.pflicht}`;
+          const cnt = n.skipped ? 'nicht vorhanden' : `${n.ist}/${n.pflicht}`;
           const priorTag = (!n.skipped && n.prior > 0)
             ? ` <span class="prior-tag" title="vom Vorteam erledigt">Vorteam: ${n.prior}</span>` : '';
           // Herkunft wie im Baum kennzeichnen (gelöscht wird aber nur dort).

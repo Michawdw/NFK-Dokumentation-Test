@@ -1032,7 +1032,7 @@ const App = (() => {
       ].filter(Boolean).join(' · ') || 'kleine Änderungen (z. B. Pflichtanzahl)';
       const ok = await openConfirm('Neue Fassung der Vorlage',
         `<p>Für „${escHtml(info.name)}" gibt es eine neue Fassung: ${aenderung}.</p>
-         <p>Deine Bilder, Zähler und „nicht benötigt"-Markierungen ziehen dabei mit um.</p>
+         <p>Deine Bilder, Zähler und „nicht vorhanden"-Markierungen ziehen dabei mit um.</p>
          <p class="hint">„Später" fragt erst wieder, wenn eine weitere Fassung kommt.</p>`,
         'Jetzt übernehmen', false, 'Später');
       if (!currentJob || currentJob.id !== jobId) return;
@@ -1441,7 +1441,7 @@ const App = (() => {
   // Stand eines Ordners als Text unter dem Namen (v85.20) – vorher eine Pille rechts daneben,
   // die auf schmalen Handys dem Namen den Platz nahm („Netzwerkschrank / 1“, „Außenante / nnen“).
   function ordnerStand(nichtBenoetigt, alleFertig, fertig, gesamt) {
-    if (nichtBenoetigt) return '<span class="grp-stat skip">nicht benötigt</span>';
+    if (nichtBenoetigt) return '<span class="grp-stat skip">nicht vorhanden</span>';
     if (alleFertig) {
       return `<span class="grp-stat done" title="alle Pflichtbilder erledigt">${Icon('check', 'stat-ck')}${gesamt === 1 ? 'erledigt' : `alle ${gesamt} erledigt`}</span>`;
     }
@@ -1501,7 +1501,7 @@ const App = (() => {
       head.innerHTML = `<span class="chev">${Icon('chevron-right')}</span><span class="grp-folder" aria-hidden="true">${Icon('folder', 'zu')}${Icon('folder-open', 'auf')}${Icon('folder-check', 'zu-fertig')}${Icon('folder-open-check', 'auf-fertig')}</span>
         <span class="kopf-text"><span class="grp-name">${escHtml(ober)}${oberOrigin ? ` <span class="origin-tag ${oberOrigin.cls}" title="${escAttr(oberOrigin.title)}">${escHtml(oberOrigin.short)}</span>` : ''}</span>
         ${ordnerStand(oberNotNeeded, oberAllDone, oberDone, needed.length)}</span>
-        <button class="skip-btn" title="${oberSkip ? 'wieder benötigt' : 'als nicht benötigt markieren'}" aria-label="${oberSkip ? 'wieder benötigt' : 'als nicht benötigt markieren'}">${Icon(oberSkip ? 'rotate-ccw' : 'circle-slash')}</button>
+        <button class="skip-btn" title="${oberSkip ? 'doch vorhanden' : 'als nicht vorhanden markieren'}" aria-label="${oberSkip ? 'doch vorhanden' : 'als nicht vorhanden markieren'}">${Icon(oberSkip ? 'rotate-ccw' : 'circle-slash')}</button>
         ${oberOrigin ? '<button class="del-btn" title="Bereich mit allen Positionen löschen" aria-label="Bereich mit allen Positionen löschen">' + Icon('trash-2') + '</button>' : ''}`;
       head.dataset.ober = ober;
       // Immer nur ein Oberordner offen; beim Wechsel sind dessen Unterordner wieder zu.
@@ -1548,7 +1548,7 @@ const App = (() => {
           uHead.innerHTML = `<span class="chev">${Icon('chevron-right')}</span>
             <span class="kopf-text"><span class="grp-name">${escHtml(uk)}${uOrigin ? ` <span class="origin-tag ${uOrigin.cls}" title="${escAttr(uOrigin.title)}">${escHtml(uOrigin.short)}</span>` : ''}</span>
             ${ordnerStand(uNotNeeded, uAllDone, uDone, uNeeded.length)}</span>
-            <button class="skip-btn" title="${uSkip ? 'wieder benötigt' : 'als nicht benötigt markieren'}" aria-label="${uSkip ? 'wieder benötigt' : 'als nicht benötigt markieren'}">${Icon(uSkip ? 'rotate-ccw' : 'circle-slash')}</button>
+            <button class="skip-btn" title="${uSkip ? 'doch vorhanden' : 'als nicht vorhanden markieren'}" aria-label="${uSkip ? 'doch vorhanden' : 'als nicht vorhanden markieren'}">${Icon(uSkip ? 'rotate-ccw' : 'circle-slash')}</button>
             ${uOrigin ? '<button class="del-btn" title="Unterordner mit allen Positionen löschen" aria-label="Unterordner mit allen Positionen löschen">' + Icon('trash-2') + '</button>' : ''}`;
           uHead.dataset.unter = uKey;
           // Immer nur ein Unterordner offen.
@@ -1627,7 +1627,7 @@ const App = (() => {
     if (n.skipped) {
       // Abzeichen auch hier anhängen – sonst verschwindet die Herkunft, sobald eine
       // Position auf „nicht benötigt" steht.
-      statusLine = 'nicht benötigt';
+      statusLine = 'nicht vorhanden';
     } else {
       statusLine = n.done ? '<span class="row-check">' + Icon('check') + '</span> erledigt' : 'offen';
       // Vom Vorteam übernommene Bilder (per Übergabe-Import): liegen nicht physisch
@@ -1644,7 +1644,7 @@ const App = (() => {
       <div class="name-count">${statusLine}${originTag(n)}</div>
       <div class="thumbs"></div>
       <div class="name-actions">
-        <button class="skip-btn" title="${nodeSkip ? 'wieder benötigt' : 'als nicht benötigt markieren'}" aria-label="${nodeSkip ? 'wieder benötigt' : 'als nicht benötigt markieren'}">${Icon(nodeSkip ? 'rotate-ccw' : 'circle-slash')}</button>
+        <button class="skip-btn" title="${nodeSkip ? 'doch vorhanden' : 'als nicht vorhanden markieren'}" aria-label="${nodeSkip ? 'doch vorhanden' : 'als nicht vorhanden markieren'}">${Icon(nodeSkip ? 'rotate-ccw' : 'circle-slash')}</button>
         <button class="gal-btn" title="Aus Galerie" aria-label="Aus Galerie">${Icon('image')}</button>
         <button class="cam-btn" title="Foto aufnehmen" aria-label="Foto aufnehmen">${Icon('camera')}</button>
         ${origin ? '<button class="del-btn" title="Eigenen Namen löschen" aria-label="Eigenen Namen löschen">' + Icon('trash-2') + '</button>' : ''}
@@ -2712,7 +2712,7 @@ const App = (() => {
   // Zeigt unten auf der Startseite die installierte App-Version an. Autoritativ ist
   // die Cache-Version des laufenden Service Workers (per Nachricht abgefragt); solange
   // die noch nicht geantwortet hat, dient APP_VERSION als Sofort-Anzeige/Fallback.
-  const APP_VERSION = 'v85.23'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
+  const APP_VERSION = 'v85.24'; // Mit CACHE in sw.js ändern: v81 -> v82 nur bei neuen Funktionen (Doku), sonst v81.1, v81.2 …
   function renderAppVersion(v) {
     const el = $('#appVersion');
     if (!el) return;

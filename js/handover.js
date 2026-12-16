@@ -333,7 +333,9 @@ const Handover = (() => {
   async function applyHandoverData(kv, rows, opts) {
     const o = opts || {};
     if (!rows || rows.length === 0) throw new Error('Übergabe-Daten enthalten keine Positionen.');
-    const istSkip = (r) => r.status.includes('nicht benötigt') || r.status.includes('nicht benoetigt');
+    // Anzeige seit v85.24 „nicht vorhanden“; geschrieben wird vorerst weiter „nicht benötigt“ (ältere Apps).
+    const istSkip = (r) => r.status.includes('nicht benötigt') || r.status.includes('nicht benoetigt')
+      || r.status.includes('nicht vorhanden');
 
     if (o.nurStatus) {
       const job = o.job;
